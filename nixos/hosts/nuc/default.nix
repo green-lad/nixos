@@ -31,6 +31,7 @@
           "mindwtr-cloud.${domain}"
           "mindwtr.${domain}"
           "overpass.${domain}"
+          "invidious.${domain}"
         ];
         dnsProvider = "cloudflare";
         dnsPropagationCheck = true;
@@ -106,6 +107,7 @@
             "${ipv4_network_part}.79 fava"
             "${ipv4_network_part}.79 pihole"
             "${ipv4_network_part}.79 binarycache"
+            "${ipv4_network_part}.79 invidious"
           ];
         };
 
@@ -364,6 +366,11 @@
           fastcgi_param DOCUMENT_ROOT ${pkgs.overpass-api}/cgi-bin;
           fastcgi_pass unix:/run/fcgiwrap-overpass.sock;
         '';
+      };
+      "invidious.${domain}" = {
+          locations."/".proxyPass = "http://127.0.0.1:12345";
+          forceSSL = true;
+          # useACMEHost = domain;
       };
     };
   };
@@ -626,6 +633,21 @@
       user = "nginx";
       group = "nginx";
       mode = "0660";
+    };
+  };
+
+  services.invidious = {
+    enable = true;
+    nginx.enable = true;
+    domain = "invidious.${domain}";
+    port = 12345;
+
+    settings = {
+      domain = "invidious.${domain}";
+      https_only = true;
+      default_user_preferences = {
+        "related_videos" = false;
+      };
     };
   };
 }
