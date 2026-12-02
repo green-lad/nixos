@@ -9,6 +9,11 @@
       flake = false;
     };
 
+    niri-autoselect-portal = {
+      url = "git+https://codeberg.org/debugloop/niri-autoselect-portal.git";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -60,7 +65,7 @@
     };
 
     wrapper-manager = {
-      url = "github:viperML/wrapper-manager";
+      url = "git+https://codeberg.org/viperML/wrapper-manager";
       # warning for the following uncommented: "warning: input 'wrapper-manager' has an override for a non-existent input 'nixpkgs'"
       # inputs.nixpkgs.follows = "nixpkgs";
     };
@@ -84,11 +89,6 @@
       url = "github:MohrJonas/FreeCADDaily.nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-
-    mindwtr-flake = {
-      url = "github:therealgramdalf/mindwtr-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
@@ -99,7 +99,6 @@
       sops-nix,
       stylix,
       impermanence,
-      mindwtr-flake,
       additional-fonts,
       ...
     }@inputs:
@@ -107,8 +106,8 @@
       overlays = [
         inputs.nix-your-shell.overlays.default
         (final: prev: {
-          rustfava = inputs.rustfava.packages.${final.system}.desktop;
-          rustledger = inputs.rustledger.packages.${final.system}.default;
+          rustfava = inputs.rustfava.packages.${final.stdenv.hostPlatform.system}.desktop;
+          rustledger = inputs.rustledger.packages.${final.stdenv.hostPlatform.system}.default;
         })
         (import ./pkgs)
       ];
@@ -118,11 +117,6 @@
           hostPlatform_system = "x86_64-linux";
           users = [ "markus" ];
           unfreePackages = [
-            "android-studio"
-            "lightburn"
-            "rustdesk"
-            "steam"
-            "tk-safe"
           ];
           domain = "greenlad.net";
         };
@@ -132,7 +126,9 @@
           users = [ "markus" ];
           unfreePackages = [
             "lightburn"
+            "android-studio"
             "steam"
+            "steam-unwrapped"
             "tk-safe"
           ];
           domain = "greenlad.net";
@@ -142,9 +138,8 @@
           hostPlatform_system = "x86_64-linux";
           users = [ "markus" ];
           unfreePackages = [
-            "lightburn"
             "steam"
-            "tk-safe"
+            "steam-unwrapped"
           ];
           domain = "greenlad.net";
         };
@@ -152,7 +147,8 @@
           hostname = "x230";
           hostPlatform_system = "x86_64-linux";
           users = [ "markus" ];
-          unfreePackages = [ "lightburn" ];
+          unfreePackages = [
+          ];
           domain = "greenlad.net";
         };
       };
@@ -172,18 +168,23 @@
           modules = [
             {
               nixpkgs.overlays = overlays;
-              nixpkgs.config.allowUnfree = true;
               nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) v.unfreePackages;
               # TODO: remove this, currently needed by logseq (og) and vesktop
               nixpkgs.config.permittedInsecurePackages = [
                 "electron-39.8.10"
               ];
             }
+
+            # TODO: move into niri
+            inputs.niri-autoselect-portal.nixosModules.default
+            {
+              services.niri-autoselect-portal.enable = true;
+            }
+
             impermanence.nixosModules.impermanence
             stylix.nixosModules.stylix
             disko.nixosModules.disko
             sops-nix.nixosModules.sops
-            mindwtr-flake.nixosModules.default
             ./nixos/configuration.nix
             home-manager.nixosModules.home-manager
             {
@@ -212,7 +213,6 @@
               inherit overlays;
               system = v.hostPlatform_system;
               config = {
-                allowUnfree = true;
                 allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) v.unfreePackages;
               };
             }

@@ -44,17 +44,15 @@
         libinput
         livecaptions
         logseq
-        inputs.mindwtr-flake.packages.x86_64-linux.mindwtr
         nmap
         nodejs
         pciutils
         qbittorrent
-        rustdesk
+        rustdesk-flutter
         sops
         rustfava
         rustledger
         tk-safe
-        tine
         usbutils
         zip
 
@@ -119,7 +117,7 @@
       enable = true;
       enableVirtualCamera = true;
       plugins = with pkgs.obs-studio-plugins; [
-        pkgs.obs-shaderfilter
+        obs-shaderfilter
         obs-pipewire-audio-capture
       ];
     };

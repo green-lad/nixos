@@ -24,6 +24,7 @@
     ./apps/lazygit
     ./apps/librewolf
     ./apps/lutris
+    ./apps/mpv
     ./apps/neomutt
     ./apps/niri
     ./apps/nushell
@@ -152,6 +153,7 @@
         gimp
         gnumake
         go
+        gpu-screen-recorder
         graphviz
         htop
         inkscape
@@ -168,8 +170,6 @@
         qt5.qtwayland
         lightburn
         localsend
-        mplayer
-        mpv
         nautilus
         ngspice
         nixfmt
