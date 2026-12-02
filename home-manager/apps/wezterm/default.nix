@@ -70,10 +70,11 @@
               } .. '\r'
             )
           else
-            pane:send_text(wezterm.shell_join_args {
+            -- TODO: job spawn only working with nushell, test if nushell and just use xdg-open if not
+            pane:send_text('job spawn {' .. wezterm.shell_join_args {
                 'xdg-open',
                 uri,
-              } .. '\r'
+              } .. '}\r'
             )
           end
           return false

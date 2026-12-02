@@ -342,6 +342,17 @@ in
     definedAliases = [ "@pubapi" ];
   };
 
+  "rust package" = {
+    urls = [
+      {
+        template = "https://lib.rs/search?q={searchTerms}";
+      }
+    ];
+    icon = "https://www.rust-lang.org/static/images/favicon.svg";
+    updateInterval = weekly;
+    definedAliases = [ "@rp" ];
+  };
+
   "rust book" = {
     urls = [
       {

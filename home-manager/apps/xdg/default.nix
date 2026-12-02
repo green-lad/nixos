@@ -16,7 +16,20 @@
     dataHome = "${config.home.homeDirectory}/.local/share";
     stateHome = "${config.home.homeDirectory}/.local/state";
 
+    # break of into separate terminal since applications not in terminal already (like logseq) fail with the default "Helix.desktop" entry
+    # TODO: in terminal use the active terminal, in other open a new terminal
+    desktopEntries.hx = {
+      name = "Helix";
+      comment = "Edit files with Helix";
+      exec = "${pkgs.wezterm}/bin/wezterm start -- ${pkgs.helix}/bin/hx %f";
+      terminal = false;
+      type = "Application";
+      mimeType = [ "text/markdown" ];
+      noDisplay = true;
+    };
+
     mimeApps = {
+
       enable = true;
       # XDG MIME types
       # get filetype: xdg-mime query filetype <file>
@@ -31,10 +44,11 @@
         let
           browser = [ "librewolf.desktop" ];
           editor = [ "hx.desktop" ];
+          video_viewer = [ "mpv.desktop" ];
           filechooser = [ "yazi.desktop" ];
         in
         {
-          "application/json" = browser;
+          "application/json" = editor;
           "application/pdf" = "org.pwmt.zathura.desktop";
           "application/rdf+xml" = browser;
           "application/rss+xml" = browser;
@@ -62,8 +76,8 @@
           "text/x-bibtex" = editor;
           "text/x-dbus-service" = editor;
           "text/xml" = editor;
-          "video/*" = [ "mpv.dekstop" ];
-          "video/webm" = [ "mpv.dekstop" ];
+          "video/*" = video_viewer;
+          "video/webm" = video_viewer;
           "x-directory/normal" = filechooser;
           "x-scheme-handler/about" = browser;
           "x-scheme-handler/ftp" = browser;

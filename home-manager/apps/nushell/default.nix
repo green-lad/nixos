@@ -196,6 +196,7 @@
       {
         # see: https://github.com/nix-community/home-manager/issues/4313
         shellAliases = config.home.shellAliases;
+        loadSessionVariables = false;
         environmentVariables = config.home.sessionVariables;
         enable = true;
         plugins = with pkgs; [
@@ -233,7 +234,54 @@
           table.header_on_separator = true;
           footer_mode = "always";
 
+          # since 0.117.0 settings keybindings overrides the default keybindings, so used once got added, NOTE: check default for changes
           keybindings = [
+            # TODO: use fzf instead for completion
+            {
+              name = "completion_menu";
+              modifier = "none";
+              keycode = "tab";
+              event = {
+                until = [
+                  {
+                    send = "menu";
+                    name = "completion_menu";
+                  }
+                  {
+                    send = "menunext";
+                  }
+                  {
+                    edit = "complete";
+                  }
+                ];
+              };
+              mode = [
+                "emacs"
+                "vi_normal"
+                "vi_insert"
+                "vi_visual"
+                "helix_normal"
+                "helix_select"
+                "helix_insert"
+              ];
+            }
+            {
+              name = "completion_previous";
+              modifier = "shift";
+              keycode = "backtab";
+              event = {
+                send = "menuprevious";
+              };
+              mode = [
+                "emacs"
+                "vi_normal"
+                "vi_insert"
+                "vi_visual"
+                "helix_normal"
+                "helix_select"
+                "helix_insert"
+              ];
+            }
             {
               name = "copy_working_directory";
               modifier = "control";

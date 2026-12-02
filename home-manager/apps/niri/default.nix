@@ -99,43 +99,42 @@
           };
         };
         # get names via: niri msg outputs
-        outputs =
-          {
-            "Dell Inc. DELL U2415 7MT0161P23KS" = {
-              scale = 1.5;
-              focus-at-startup = true;
-              position = {
-                x = 1600;
-                y = 0;
-              };
-              transform = {
-                rotation = 0;
-                flipped = false;
-              };
+        outputs = {
+          "Dell Inc. DELL U2415 7MT0161P23KS" = {
+            scale = 1.5;
+            focus-at-startup = true;
+            position = {
+              x = 1600;
+              y = 0;
             };
-            "Dell Inc. DELL U2415 7MT0161P24NS" = {
-              scale = 1.5;
-              position = {
-                x = 0;
-                y = 1080;
-              };
-              transform = {
-                rotation = 0;
-                flipped = false;
-              };
-            };
-            "SKYDATA S.P.A. Skyworth TV 0x01010101" = {
-              scale = 2;
-              position = {
-                x = 1280;
-                y = 800;
-              };
-              transform = {
-                rotation = 0;
-                flipped = false;
-              };
+            transform = {
+              rotation = 0;
+              flipped = false;
             };
           };
+          "Dell Inc. DELL U2415 7MT0161P24NS" = {
+            scale = 1.5;
+            position = {
+              x = 0;
+              y = 1080;
+            };
+            transform = {
+              rotation = 0;
+              flipped = false;
+            };
+          };
+          "SKYDATA S.P.A. Skyworth TV 0x01010101" = {
+            scale = 2;
+            position = {
+              x = 1280;
+              y = 800;
+            };
+            transform = {
+              rotation = 0;
+              flipped = false;
+            };
+          };
+        };
 
         layer-rules = [
           {
@@ -177,12 +176,6 @@
           }
           {
             matches = [ ];
-            excludes = [
-              {
-                title = "Quick Capture";
-                app-id = "^page.tine.Tine$";
-              }
-            ];
             clip-to-geometry = true;
             open-maximized = true;
           }
@@ -192,15 +185,6 @@
               { app-id = "^org.freecad.FreeCAD$"; }
             ];
             open-floating = false;
-          }
-          {
-            matches = [
-              {
-                title = "Quick Capture";
-                app-id = "^page.tine.Tine$";
-              }
-            ];
-            open-floating = true;
           }
           {
             matches = [
@@ -252,12 +236,12 @@
 
           focus-ring = {
             enable = true;
-            width = 1;
+            width = 2;
             active = {
               color = "#7fc8ff";
             };
             inactive = {
-              color = "#7fa0aa";
+              color = "#909090";
             };
             urgent = {
               color = "#737300";
@@ -266,7 +250,7 @@
 
           border = {
             enable = true;
-            width = 1;
+            width = 2;
             active = {
               color = "#7fc8ff";
             };
@@ -315,14 +299,22 @@
                 "niri msg action do-screen-transition --delay-ms ${delay_ms}; ${sh_cmd}"
               ];
             };
+            spawn_with_transition_refocus = sh_cmd: delay_ms: {
+              spawn = [
+                "nu"
+                "-c"
+                "let window_id_to_refocus = niri msg --json focused-window | from json | get id; niri msg action do-screen-transition --delay-ms ${delay_ms}; ${sh_cmd}; niri msg action focus-window --id $window_id_to_refocus"
+              ];
+            };
           in
           {
-            "Mod+Shift+Slash".action = show-hotkey-overlay;
-
-            "Mod+Shift+T" = {
-              hotkey-overlay.title = "Open terminal";
-              action = spawn "wezterm";
+            # TODO: also use titles
+            # TODO: add niri cmd to directly read in bindings as json instead of parsing the config file
+            # TODO: if one is selected also execute it
+            "Mod+Shift+Slash" = {
+              action = spawn_with_transition "wezterm start --class float_wezterm ${./get_niri_keybindings.nu}" "200";
             };
+
             "Mod+Return" = {
               hotkey-overlay.title = "Open terminal";
               action = spawn "wezterm";
@@ -338,6 +330,10 @@
             "Mod+C" = {
               hotkey-overlay.title = "Open clipboard manager";
               action = spawn_with_transition "wezterm start --class float_wezterm ${./cliphist_fzf_sixel.nu}" "200";
+            };
+            "Mod+Apostrophe" = {
+              hotkey-overlay.title = "Query logseq";
+              action = spawn_with_transition_refocus "wezterm start --class float_wezterm ${./query_logseq.nu}" "200";
             };
             "Mod+N" = {
               hotkey-overlay.title = "Open music manager";
@@ -564,6 +560,14 @@
             "Mod+Ctrl+G".action = set-dynamic-cast-monitor;
             "Mod+Shift+G".action = clear-dynamic-cast-target;
 
+            "Mod+T".action.spawn = [
+              "${./toggle_recording_window.nu}"
+            ];
+            "Mod+Ctrl+T".action.spawn = [
+              "${./toggle_recording_window.nu}"
+              "false"
+            ];
+
             "Mod+O" = {
               repeat = false;
               action = toggle-overview;
@@ -737,10 +741,26 @@
                 ''random chars -l (fuzzel -d --prompt-only "length: " | into int) | wl-copy''
               ];
             };
-            "Mod+Semicolon".action = {
-              spawn = [
-                "tine"
-                "--capture"
+            # TODO: logseq quick capture
+            # "Mod+Semicolon".action = {
+            #   spawn = [
+            #   ];
+            # };
+            "Mod+Semicolon" = {
+              repeat = false;
+              hotkey-overlay.title = "Logseq quick capture";
+              action = spawn [
+                "nu"
+                "-c"
+                ''
+                  let text = (fuzzel -d -l 0 --placeholder "Quick capture" | str trim)
+                  if ($text | is-empty) {
+                    exit
+                  }
+
+                  let query = { content: $text, page: "TODAY" } | url build-query
+                  xdg-open $"logseq://x-callback-url/quickCapture?($query)"
+                ''
               ];
             };
             "Mod+F".action = maximize-column;

@@ -29,7 +29,23 @@
       typescript-language-server
     ];
     enable = true;
-    package = inputs.helix.packages.${pkgs.stdenv.hostPlatform.system}.helix;
+    # TODO: use the bellow instead once https://github.com/helix-editor/helix/issues/16347 gets merged
+    # package = inputs.helix.packages.${pkgs.stdenv.hostPlatform.system}.default;
+    package = inputs.helix.packages.${pkgs.stdenv.hostPlatform.system}.default.override {
+      grammarOverlays = [
+        (_final: previous: {
+          perl = previous.perl.overrideAttrs (_old: {
+            version = "aa5600c8df1eb9ed111db72e20c741dd73ec336a";
+            src = fetchTree {
+              type = "github";
+              owner = "tree-sitter-perl";
+              repo = "tree-sitter-perl";
+              rev = "aa5600c8df1eb9ed111db72e20c741dd73ec336a";
+            };
+          });
+        })
+      ];
+    };
     languages = {
       language-server = {
         beancount-language-server = {
@@ -235,6 +251,7 @@
     };
     settings = {
       editor = {
+        insert-final-newline = false;
         mouse = false;
         continue-comments = false;
         auto-pairs = false;
@@ -247,6 +264,7 @@
         };
         auto-completion = false;
         path-completion = true;
+        clipboard-provider = "wayland";
         soft-wrap = {
           enable = true;
           max-wrap = 0;
