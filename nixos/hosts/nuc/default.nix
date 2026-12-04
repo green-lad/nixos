@@ -11,8 +11,14 @@
   ];
 
   sops.secrets = {
-    "cloudflare_api/email" = { };
-    "cloudflare_api/key" = { };
+    "cloudflare_api/email" = {
+      owner = "acme";
+      restartUnits = [ "acme-order-renew-${domain}.service" ];
+    };
+    "cloudflare_api/key" = {
+      owner = "acme";
+      restartUnits = [ "acme-order-renew-${domain}.service" ];
+    };
   };
   security.acme = {
     acceptTerms = true;
@@ -32,7 +38,8 @@
           "invidious.${domain}"
         ];
         dnsProvider = "cloudflare";
-        dnsPropagationCheck = true;
+        dnsRecursivePropagationCheck = true;
+        dnsAuthoritativePropagationCheck = true;
         group = "nginx";
         credentialFiles = {
           "CF_API_EMAIL_FILE" = config.sops.secrets."cloudflare_api/email".path;
@@ -57,6 +64,7 @@
   };
   services.nix-serve = {
     enable = true;
+    package = pkgs.nix-serve-ng;
     port = 5002;
     openFirewall = true;
     secretKeyFile = config.sops.secrets."nix-serve/private".path;
@@ -328,17 +336,23 @@
         };
       };
       "overpass.${domain}" = {
+        forceSSL = true;
+        useACMEHost = domain;
         locations."= /api/interpreter".extraConfig = ''
           include ${pkgs.nginx}/conf/fastcgi_params;
           fastcgi_param SCRIPT_FILENAME ${pkgs.overpass-api}/cgi-bin/interpreter;
           fastcgi_param DOCUMENT_ROOT ${pkgs.overpass-api}/cgi-bin;
           fastcgi_pass unix:/run/fcgiwrap-overpass.sock;
         '';
+        extraConfig = ''
+          access_log /var/log/nginx/overpass.access.log combined;
+          error_log  /var/log/nginx/overpass.error.log info;
+        '';
       };
       "invidious.${domain}" = {
-          locations."/".proxyPass = "http://127.0.0.1:12345";
-          forceSSL = true;
-          # useACMEHost = domain;
+        locations."/".proxyPass = "http://127.0.0.1:12345";
+        forceSSL = true;
+        # useACMEHost = domain;
       };
     };
   };
@@ -553,7 +567,6 @@
       RestartSec = "5s";
     };
   };
-
   services.fcgiwrap.instances.overpass = {
     process.user = "overpass";
     process.group = "overpass";
@@ -566,6 +579,27 @@
       mode = "0660";
     };
   };
+  systemd.tmpfiles.rules =
+    let
+      testHttpsQuery = pkgs.writeTextFile {
+        name = "test_https_query.nu";
+        executable = true;
+        text = ''
+          #!/usr/bin/env -S nu
+
+          def main [term="Brandenburger Tor"] {
+            let url = "https://overpass.greenlad.net/api/interpreter"
+            let query = $"[out:json][timeout:10][bbox:52.5161,13.3775,52.5165,13.3780];\(nw[name~'($term)',i];nw[brand~'($term)',i];\);out center;"
+            let body = {data: $query}
+
+            http post --content-type "application/x-www-form-urlencoded" $url $body
+          }
+        '';
+      };
+    in
+    [
+      "L+ /var/lib/overpass/test_https_query.nu - - - - ${testHttpsQuery}"
+    ];
 
   services.invidious = {
     enable = true;
