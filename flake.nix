@@ -117,6 +117,11 @@
           hostPlatform_system = "x86_64-linux";
           users = [ "markus" ];
           unfreePackages = [
+            "lightburn"
+            "android-studio"
+            "steam"
+            "steam-unwrapped"
+            "tk-safe"
           ];
           domain = "greenlad.net";
         };
@@ -138,8 +143,11 @@
           hostPlatform_system = "x86_64-linux";
           users = [ "markus" ];
           unfreePackages = [
+            "lightburn"
+            "android-studio"
             "steam"
             "steam-unwrapped"
+            "tk-safe"
           ];
           domain = "greenlad.net";
         };
@@ -148,6 +156,11 @@
           hostPlatform_system = "x86_64-linux";
           users = [ "markus" ];
           unfreePackages = [
+            "lightburn"
+            "android-studio"
+            "steam"
+            "steam-unwrapped"
+            "tk-safe"
           ];
           domain = "greenlad.net";
         };
