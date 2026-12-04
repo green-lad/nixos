@@ -164,24 +164,17 @@
   systemd.services.mouseless =
     let
       config_file = pkgs.writeText "mouseless_config.yaml" ''
-        # the default speed for mouse movement and scrolling
         baseMouseSpeed: 1000.0
         baseScrollSpeed: 20.0
 
-        # the rest of the config defines the layers with their bindings
         layers:
-          # the first layer is active at start
-          - name: initial
+          - name: initial_layer
             bindings:
-              # when tab is held and another key pressed, activate mouse layer
-              tab: tap-hold-next tab ; toggle-layer mouse ; 500
-          - name: moaaause
-            # when true, keys that are not mapped keep their original meaning
+              tab: tap-hold-next tab ; toggle-layer mouse_layer ; 500
+          - name: mouse_layer
             passThrough: true
             bindings:
-              # quit mouse layer
-              q: layer initial
-              # keep the mouse layer active
+              q: layer initial_layer
               space: layer mouse
               l: move  1  0
               h: move -1  0
@@ -221,7 +214,7 @@
 
   services = {
     pcscd.enable = true;
-    
+
     nginx = {
       enable = true;
       virtualHosts = {
@@ -262,12 +255,23 @@
     #   ];
     # };
 
-    udev.extraRules = ''
-      KERNEL=="uinput", MODE="0660", GROUP="uinput", OPTIONS+="static_node=uinput"
-      SUBSYSTEM=="backlight", ACTION=="add", KERNEL=="intel_backlight", \
-        RUN+="${pkgs.coreutils}/bin/chgrp users %S%p/brightness", \
-        RUN+="${pkgs.coreutils}/bin/chmod g+w %S%p/brightness"
-    '';
+    udev = {
+      extraRules = ''
+        KERNEL=="uinput", MODE="0660", GROUP="uinput", OPTIONS+="static_node=uinput"
+        SUBSYSTEM=="backlight", ACTION=="add", KERNEL=="intel_backlight", \
+          RUN+="${pkgs.coreutils}/bin/chgrp users %S%p/brightness", \
+          RUN+="${pkgs.coreutils}/bin/chmod g+w %S%p/brightness"
+      '';
+      packages = [
+        (pkgs.writeTextFile {
+          name = "benchmesh-usbtmc-udev-rules";
+          text = ''
+            SUBSYSTEM=="usbmisc", KERNEL=="usbtmc[0-9]*", MODE="0660", TAG+="uaccess"
+          '';
+          destination = "/etc/udev/rules.d/70-benchmesh-usbtmc.rules";
+        })
+      ];
+    };
 
     openssh = {
       enable = true;
