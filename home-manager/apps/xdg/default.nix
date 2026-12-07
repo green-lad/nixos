@@ -45,6 +45,8 @@
           browser = [ "librewolf.desktop" ];
           editor = [ "hx.desktop" ];
           video_viewer = [ "mpv.desktop" ];
+          image_viewer = [ "swayimg.desktop" ];
+          audio_player = [ "mpv.desktop" ];
           filechooser = [ "yazi.desktop" ];
         in
         {
@@ -63,10 +65,10 @@
           "application/xhtml+xml" = browser;
           "application/xhtml_xml" = browser;
           "application/xml" = browser;
-          "audio/*" = [ "mpv.desktop" ];
-          "image/gif" = [ "feh.desktop" ];
-          "image/jpeg" = [ "feh.desktop" ];
-          "image/png" = [ "feh.desktop" ];
+          "audio/*" = audio_player;
+          "image/gif" = image_viewer;
+          "image/jpeg" = image_viewer;
+          "image/png" = image_viewer;
           "inode/directory" = filechooser;
           "text/*" = editor;
           "text/csv" = editor;
