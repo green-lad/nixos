@@ -175,7 +175,7 @@
             passThrough: true
             bindings:
               q: layer initial_layer
-              space: layer mouse
+              space: layer mouse_layer
               l: move  1  0
               h: move -1  0
               j: move  0  1
@@ -183,6 +183,7 @@
               p: scroll up
               n: scroll down
               leftshift: speed 0.3
+              rightshift: speed 0.3
               f: button left
               d: button middle
               s: button right
