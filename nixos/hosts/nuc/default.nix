@@ -3,6 +3,7 @@
   pkgs,
   user,
   domain,
+  lib,
   inputs,
   ...
 }:
@@ -36,10 +37,13 @@
           "tandoor.${domain}"
           "overpass.${domain}"
           "invidious.${domain}"
+          "octoprint.${domain}"
+          "homepage.${domain}"
+          "pihole.${domain}"
         ];
         dnsProvider = "cloudflare";
-        dnsRecursivePropagationCheck = true;
-        dnsAuthoritativePropagationCheck = true;
+        dnsRecursivePropagationCheck = false;
+        dnsAuthoritativePropagationCheck = false;
         group = "nginx";
         credentialFiles = {
           "CF_API_EMAIL_FILE" = config.sops.secrets."cloudflare_api/email".path;
@@ -87,6 +91,7 @@
       enable = true;
       # See <https://docs.pi-hole.net/ftldns/configfile/>
       settings = {
+        webserver.domain = lib.mkForce "pihole.${domain}";
         dns = {
           listeningMode = "ALL";
           domain = "${domain}";
@@ -112,6 +117,8 @@
             "${ipv4_network_part}.79 pihole"
             "${ipv4_network_part}.79 binarycache"
             "${ipv4_network_part}.79 invidious"
+            "${ipv4_network_part}.79 octoprint"
+            "${ipv4_network_part}.79 homepage"
           ];
         };
 
@@ -156,7 +163,7 @@
 
   services.pihole-web = {
     enable = true;
-    ports = [ "444s" ];
+    ports = [ "8080o" ];
   };
 
   sops.secrets = {
@@ -261,6 +268,20 @@
           };
         };
       };
+      "pihole.${domain}" = {
+        forceSSL = true;
+        useACMEHost = domain;
+        locations = {
+          "/" = {
+            proxyPass = "http://127.0.0.1:8080";
+            extraConfig = ''
+              proxy_set_header Host $host;
+              proxy_set_header X-Forwarded-Proto https;
+              proxy_set_header X-Forwarded-Scheme https;
+            '';
+          };
+        };
+      };
       "syncthing.${domain}" = {
         forceSSL = true;
         useACMEHost = domain;
@@ -316,25 +337,6 @@
           };
         };
       };
-      "pihole.${domain}".locations = {
-        "/" = {
-          proxyPass = "http://127.0.0.1:443";
-        };
-      };
-      "memos.${domain}" = {
-        forceSSL = true;
-        useACMEHost = domain;
-        locations = {
-          "/" = {
-            proxyPass = "http://127.0.0.1:5230";
-            extraConfig = ''
-              proxy_set_header Host $host;
-              proxy_set_header X-Forwarded-Proto https;
-              proxy_set_header X-Forwarded-Scheme https;
-            '';
-          };
-        };
-      };
       "overpass.${domain}" = {
         forceSSL = true;
         useACMEHost = domain;
@@ -344,15 +346,41 @@
           fastcgi_param DOCUMENT_ROOT ${pkgs.overpass-api}/cgi-bin;
           fastcgi_pass unix:/run/fcgiwrap-overpass.sock;
         '';
-        extraConfig = ''
-          access_log /var/log/nginx/overpass.access.log combined;
-          error_log  /var/log/nginx/overpass.error.log info;
-        '';
       };
       "invidious.${domain}" = {
         locations."/".proxyPass = "http://127.0.0.1:12345";
         forceSSL = true;
-        # useACMEHost = domain;
+        useACMEHost = domain;
+      };
+      "octoprint.${domain}" = {
+        forceSSL = true;
+        useACMEHost = domain;
+
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:5005";
+          proxyWebsockets = true;
+          extraConfig = ''
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-Host $host;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_set_header X-Scheme https;
+          '';
+        };
+      };
+      "homepage.${domain}" = {
+        forceSSL = true;
+        useACMEHost = domain;
+
+        locations."/" = {
+          proxyPass = "http://127.0.0.1:8082";
+          proxyWebsockets = true;
+          extraConfig = ''
+            proxy_set_header Host $host;
+            proxy_set_header X-Forwarded-Host $host;
+            proxy_set_header X-Forwarded-Proto https;
+            proxy_set_header X-Scheme https;
+          '';
+        };
       };
     };
   };
@@ -601,18 +629,230 @@
       "L+ /var/lib/overpass/test_https_query.nu - - - - ${testHttpsQuery}"
     ];
 
+  sops.secrets."invidious/companion-key" = {
+    restartUnits = [
+      "invidious.service"
+      "podman-invidious-companion.service"
+    ];
+  };
+  sops.templates."invidious-companion.env" = {
+    content = ''
+    restartUnits = [
+      "podman-invidious-companion.service"
+    ];
+    group = "invidious";
+    mode = "440";
+    SERVER_SECRET_KEY=${config.sops.placeholder."invidious/companion-key"}
+  '';
+    };
+  sops.templates."invidious-companion-settings.json" = {
+    restartUnits = [ "invidious.service" ];
+    group = "invidious";
+    mode = "440";
+    content = ''
+      {
+        "invidious_companion_key": "${config.sops.placeholder."invidious/companion-key"}"
+      }
+    '';
+  };
+  virtualisation.podman.enable = true;
+  virtualisation.oci-containers.backend = "podman";
+  virtualisation.oci-containers.containers.invidious-companion = {
+    # Prefer pinning a tested version or image digest rather than using "latest".
+    image = "quay.io/invidious/invidious-companion:latest";
+    ports = [ "127.0.0.1:8282:8282" ];
+    environmentFiles = [
+      config.sops.templates."invidious-companion.env".path
+    ];
+    volumes = [
+      "invidious-companion-cache:/var/tmp/youtubei.js:rw"
+    ];
+  };
   services.invidious = {
     enable = true;
-    nginx.enable = true;
-    domain = "invidious.${domain}";
+    nginx.enable = false;
     port = 12345;
+    sig-helper.enable = false;
+
+    settings.invidious_companion = [
+      {
+        private_url = "http://127.0.0.1:8282/companion";
+      }
+    ];
+
+    extraSettingsFile = config.sops.templates."invidious-companion-settings.json".path;
 
     settings = {
-      domain = "invidious.${domain}";
-      https_only = true;
       default_user_preferences = {
         "related_videos" = false;
       };
     };
+  };
+
+  users.users.octoprint.extraGroups = [
+    "dialout"
+    "video"
+  ];
+  services.octoprint = {
+    enable = true;
+    port = 5005;
+    host = "0.0.0.0";
+
+    plugins =
+      plugins: with plugins; [
+        # Add plugins here as needed, e.g.:
+        # themeify
+        # bedlevelvisualizer
+        # displaylayerprogress
+      ];
+
+    extraConfig = {
+      # Serial / printer connection
+      serial = {
+        port = "/dev/ttyACM0"; # SKR Mini E3 V2.0 typically uses ACM
+        baudrate = 115200;
+        autoconnect = true;
+        additionalPorts = [ "/dev/ttyUSB0" ]; # fallback
+      };
+
+      # Webcam (Logitech BRIO, mounted upside-down)
+      # webcam = {
+      #   stream = "http://127.0.0.1:8080/?action=stream";
+      #   snapshot = "http://127.0.0.1:8080/?action=snapshot";
+      #   flipV = true;   # Camera is upside-down
+      #   flipH = false;
+      # };
+
+      # Printer profile for Ender 3
+      printerProfiles = {
+        default = "ender3";
+      };
+
+      # Access control — first-run wizard will prompt for admin user
+      accessControl = {
+        enabled = true;
+      };
+
+      # Server settings
+      server = {
+        firstRun = true;
+        onlineCheck = {
+          enabled = true;
+        };
+      };
+    };
+  };
+
+  services.homepage-dashboard = {
+    enable = true;
+    listenPort = 8082;
+    allowedHosts = "homepage.${domain}";
+    services = [
+      {
+        "Services" = [
+          {
+            "Calibre" = {
+              href = "https://calibre.${domain}";
+              description = "E-book library";
+            };
+          }
+          {
+            "Immich" = {
+              href = "https://immich.${domain}";
+              description = "Photo and video library";
+            };
+          }
+          {
+            "Invidious" = {
+              href = "https://invidious.${domain}";
+              description = "YouTube frontend";
+            };
+          }
+          {
+            "Miniflux" = {
+              href = "https://miniflux.${domain}";
+              description = "RSS reader";
+            };
+          }
+          {
+            "OctoPrint" = {
+              href = "https://octoprint.${domain}";
+              description = "3D printer";
+            };
+          }
+          {
+            "Pi-hole" = {
+              href = "https://pihole.${domain}/";
+              description = "DNS and ad blocking";
+            };
+          }
+          {
+            "Radicale" = {
+              href = "https://radicale.${domain}";
+              description = "Calendars and contacts";
+            };
+          }
+          {
+            "Tandoor" = {
+              href = "https://tandoor.${domain}";
+              description = "Recipes";
+            };
+          }
+        ];
+      }
+    ];
+    settings = {
+      theme = "dark";
+      color = "slate";
+      layout = {
+        "Services" = {
+          header = false;
+        };
+      };
+      target = "_self";
+    };
+
+    customCSS = ''
+      :root {
+        color-scheme: dark;
+      }
+
+      html,
+      body,
+      #__next,
+      main {
+        background-color: #${config.lib.stylix.colors.base00} !important;
+        color: #${config.lib.stylix.colors.base05} !important;
+      }
+
+      body {
+        background: #${config.lib.stylix.colors.base00} !important;
+        color: #${config.lib.stylix.colors.base05} !important;
+      }
+
+      /* Panels and cards */
+      .service-card,
+      .widget,
+      .bookmark {
+        background-color: #${config.lib.stylix.colors.base01} !important;
+        border-color: #${config.lib.stylix.colors.base03} !important;
+        color: #${config.lib.stylix.colors.base05} !important;
+      }
+
+      /* Links and headings */
+      a {
+        color: #${config.lib.stylix.colors.base0C};
+      }
+
+      h1, h2, h3 {
+        color: #${config.lib.stylix.colors.base06};
+      }
+
+      /* Muted text and borders */
+      .text-theme-500,
+      .text-theme-600 {
+        color: #${config.lib.stylix.colors.base04} !important;
+      }
+    '';
   };
 }

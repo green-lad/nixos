@@ -161,6 +161,20 @@
     };
   };
 
+  # TODO: does this actually guarantee /run/secrets being created
+  systemd.services.decrypt-sops = {
+    description = "Decrypt sops secrets";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "network-online.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      Restart = "on-failure";
+      RestartSec = "2s";
+    };
+    script = config.system.activationScripts.setupSecrets.text;
+  };
+
   systemd.services.mouseless =
     let
       config_file = pkgs.writeText "mouseless_config.yaml" ''
@@ -542,6 +556,15 @@
         openssh.authorizedKeys.keys = authorizedKeys;
       };
     };
+
+  # NOTE: for rebuilding system after updating the sops_secrets
+  programs.ssh.extraConfig = ''
+    Host github.com
+      HostName github.com
+      User git
+      IdentityFile ${config.sops.secrets."keys/${hostname}/private".path}
+      IdentitiesOnly yes
+  '';
 
   # don't touch
   system.stateVersion = "24.11"; # Did you read the comment?
