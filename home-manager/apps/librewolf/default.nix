@@ -8,6 +8,10 @@
 }:
 let
   profile = "default";
+  safed_cookies = [
+    "https://github.com"
+    "https://kleinanzeigen.de"
+  ];
 in
 {
   config.home.sessionVariables = {
@@ -16,53 +20,27 @@ in
 
   config.home.activation.librewolfPermissions =
     let
-      permissions = {
-        "https://github.com" = {
-          "cookie" = "allow";
-        };
-        "https://kleinanzeigen.de" = {
-          "cookie" = "allow";
-        };
-        "http://${hostname}" = {
-          "https-only-load-insecure" = "allow";
-        };
-      };
-
-      permissionValue = {
-        allow = 1;
-        deny = 2;
-        prompt = 3;
-      };
-
       escapeString = str: "'${builtins.replaceStrings [ "'" ] [ "''" ] str}'";
-      escapeInt = int: toString int;
+      permissionsDbPath = pkgs.lib.escapeShellArg "${config.home.homeDirectory}/.librewolf/${profile}/permissions.sqlite";
 
       dataSql = pkgs.writeText "data.sql" ''
-        CREATE UNIQUE INDEX IF NOT EXISTS moz_perms_upsert_index ON moz_perms(origin, type);
-        WITH now(unix_ms) AS (SELECT CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER))
-            INSERT INTO moz_perms(origin, type, permission, expireType, expireTime, modificationTime)
-            VALUES
-            ${
-              pkgs.lib.concatStringsSep
-                ''
-                  ,
-                ''
-                (
-                  builtins.concatMap (
-                    origin:
-                    let
-                      originPermissions = permissions.${origin};
-                    in
-                    (builtins.map (
-                      type:
-                      let
-                        permission = permissionValue.${originPermissions.${type}};
-                      in
-                      "  (${escapeString origin}, ${escapeString type}, ${escapeInt permission}, 0, 0, (SELECT unix_ms FROM now))"
-                    ) (builtins.attrNames originPermissions))
-                  ) (builtins.attrNames permissions)
-                )
-            } '';
+        CREATE UNIQUE INDEX IF NOT EXISTS moz_perms_upsert_index
+          ON moz_perms(origin, type);
+
+        WITH now(unix_ms) AS (
+          SELECT CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)
+        )
+        INSERT INTO moz_perms
+          (origin, type, permission, expireType, expireTime, modificationTime)
+        VALUES
+          ${
+            pkgs.lib.concatStringsSep ",\n" (
+              builtins.map (
+                origin: "  (${escapeString origin}, 'cookie', 1, 0, 0, (SELECT unix_ms FROM now))"
+              ) safed_cookies
+            )
+          };
+      '';
 
       schemaSQL = pkgs.writeText "schema.sql" ''
         PRAGMA user_version = 12;
@@ -77,6 +55,7 @@ in
           modificationTime INTEGER,
           PRIMARY KEY(id)
         );
+
         -- Deprecated table, for backwards compatibility
         CREATE TABLE moz_hosts(
           id INTEGER,
@@ -90,11 +69,10 @@ in
           PRIMARY KEY(id)
         );
       '';
-      permissionsDbPath = pkgs.lib.escapeShellArg "${config.home.homeDirectory}/.librewolf/${profile}/permissions.sqlite";
     in
     ''
       if [ ! -e ${permissionsDbPath} ]; then
-        mkdir -p $(dirname ${permissionsDbPath})
+        mkdir -p "$(dirname ${permissionsDbPath})"
         ${pkgs.sqlite}/bin/sqlite3 ${permissionsDbPath} ".read ${schemaSQL}"
         ${pkgs.sqlite}/bin/sqlite3 ${permissionsDbPath} ".read ${dataSql}"
       fi
@@ -103,6 +81,10 @@ in
     enable = true;
     policies = {
       NoDefaultBookmarks = false;
+      ClearOnShutdown = {
+        CookiesAndStorage = true;
+        Exceptions = safed_cookies;
+      };
     };
     profiles = {
       default = {

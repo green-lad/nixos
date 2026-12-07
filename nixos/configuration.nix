@@ -229,25 +229,6 @@
 
   services = {
     pcscd.enable = true;
-
-    nginx = {
-      enable = true;
-      virtualHosts = {
-        "${hostname}".locations = {
-          "/" = {
-            root = pkgs.writeTextDir "index.html" (builtins.readFile ../home-manager/apps/librewolf/index.html);
-            extraConfig = "try_files /index.html =404;";
-          };
-        };
-        "${hostname}.${domain}".locations = {
-          "/" = {
-            root = pkgs.writeTextDir "index.html" (builtins.readFile ../home-manager/apps/librewolf/index.html);
-            extraConfig = "try_files /index.html =404;";
-          };
-        };
-      };
-    };
-
     input-remapper.enable = true;
 
     greetd = {
