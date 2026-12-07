@@ -178,6 +178,17 @@
           language-servers = [ "uwu-colors" ];
         }
         {
+          name = "html";
+          formatter = {
+            command = "prettier";
+            args = [
+              "--parser"
+              "html"
+            ];
+          };
+          language-servers = [ "uwu-colors" ];
+        }
+        {
           name = "nix";
           formatter = {
             command = "${pkgs.nixfmt}/bin/nixfmt";

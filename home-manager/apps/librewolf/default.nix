@@ -7,7 +7,6 @@
   ...
 }:
 let
-  newTabPage = "http://${hostname}/";
   profile = "default";
 in
 {
@@ -15,18 +14,6 @@ in
     MOZ_ENABLE_WAYLAND = 1;
   };
 
-  # TODO: try to get sidebery configured too
-  config.home.file.".librewolf/librewolf.overrides.cfg".text = ''
-    // sets the new tab page to our local newtab.
-    ChromeUtils.importESModule("resource:///modules/AboutNewTab.sys.mjs").AboutNewTab.newTabURL = "${newTabPage}";
-
-    // sets our home page to the same URL.
-    pref("browser.startup.homepage", "${newTabPage}");
-    pref("browser.newtab.url", "${newTabPage}");
-
-    // don't firefox sync the homepage, stops it overwriting on windows.
-    pref("services.sync.prefs.sync.browser.startup.homepage", false);
-  '';
   config.home.activation.librewolfPermissions =
     let
       permissions = {
@@ -196,25 +183,14 @@ in
               violentmonkey
             ]);
         };
-        userChrome = (builtins.readFile ./userChrome.css);
         userContent = (builtins.readFile ./userContent.css);
-        bookmarks = {
-          force = true;
-          settings = import ./bookmarks.nix ++ [
-            {
-              name = "toolbar";
-              toolbar = true;
-              bookmarks = import ./bookmarks.nix;
-            }
-          ];
-        };
-        #bookmarks.internal = false;
         search = {
           force = true;
           default = "ddg";
           engines = import ./search_engines.nix;
         };
         settings = {
+          "browser.newtabpage.pinned" = import ./pinned.nix;
           "devtools.chrome.enabled" = true;
           "devtools.debugger.remote-enabled" = true;
           "browser.urlbar.trimHttps" = false;
@@ -303,7 +279,7 @@ in
           "toolkit.telemetry.unifiedIsOptIn" = false;
           "toolkit.telemetry.updatePing.enabled" = false;
           "browser.startup.homepage" = "about:home";
-          "browser.toolbars.bookmarks.visibility" = "newtab";
+          "browser.toolbars.bookmarks.visibility" = "never";
         };
       };
     };

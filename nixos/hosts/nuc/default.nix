@@ -38,7 +38,6 @@
           "overpass.${domain}"
           "invidious.${domain}"
           "octoprint.${domain}"
-          "homepage.${domain}"
           "pihole.${domain}"
         ];
         dnsProvider = "cloudflare";
@@ -118,7 +117,6 @@
             "${ipv4_network_part}.79 binarycache"
             "${ipv4_network_part}.79 invidious"
             "${ipv4_network_part}.79 octoprint"
-            "${ipv4_network_part}.79 homepage"
           ];
         };
 
@@ -358,21 +356,6 @@
 
         locations."/" = {
           proxyPass = "http://127.0.0.1:5005";
-          proxyWebsockets = true;
-          extraConfig = ''
-            proxy_set_header Host $host;
-            proxy_set_header X-Forwarded-Host $host;
-            proxy_set_header X-Forwarded-Proto https;
-            proxy_set_header X-Scheme https;
-          '';
-        };
-      };
-      "homepage.${domain}" = {
-        forceSSL = true;
-        useACMEHost = domain;
-
-        locations."/" = {
-          proxyPass = "http://127.0.0.1:8082";
           proxyWebsockets = true;
           extraConfig = ''
             proxy_set_header Host $host;
@@ -743,116 +726,4 @@
     };
   };
 
-  services.homepage-dashboard = {
-    enable = true;
-    listenPort = 8082;
-    allowedHosts = "homepage.${domain}";
-    services = [
-      {
-        "Services" = [
-          {
-            "Calibre" = {
-              href = "https://calibre.${domain}";
-              description = "E-book library";
-            };
-          }
-          {
-            "Immich" = {
-              href = "https://immich.${domain}";
-              description = "Photo and video library";
-            };
-          }
-          {
-            "Invidious" = {
-              href = "https://invidious.${domain}";
-              description = "YouTube frontend";
-            };
-          }
-          {
-            "Miniflux" = {
-              href = "https://miniflux.${domain}";
-              description = "RSS reader";
-            };
-          }
-          {
-            "OctoPrint" = {
-              href = "https://octoprint.${domain}";
-              description = "3D printer";
-            };
-          }
-          {
-            "Pi-hole" = {
-              href = "https://pihole.${domain}/";
-              description = "DNS and ad blocking";
-            };
-          }
-          {
-            "Radicale" = {
-              href = "https://radicale.${domain}";
-              description = "Calendars and contacts";
-            };
-          }
-          {
-            "Tandoor" = {
-              href = "https://tandoor.${domain}";
-              description = "Recipes";
-            };
-          }
-        ];
-      }
-    ];
-    settings = {
-      theme = "dark";
-      color = "slate";
-      layout = {
-        "Services" = {
-          header = false;
-        };
-      };
-      target = "_self";
-    };
-
-    customCSS = ''
-      :root {
-        color-scheme: dark;
-      }
-
-      html,
-      body,
-      #__next,
-      main {
-        background-color: #${config.lib.stylix.colors.base00} !important;
-        color: #${config.lib.stylix.colors.base05} !important;
-      }
-
-      body {
-        background: #${config.lib.stylix.colors.base00} !important;
-        color: #${config.lib.stylix.colors.base05} !important;
-      }
-
-      /* Panels and cards */
-      .service-card,
-      .widget,
-      .bookmark {
-        background-color: #${config.lib.stylix.colors.base01} !important;
-        border-color: #${config.lib.stylix.colors.base03} !important;
-        color: #${config.lib.stylix.colors.base05} !important;
-      }
-
-      /* Links and headings */
-      a {
-        color: #${config.lib.stylix.colors.base0C};
-      }
-
-      h1, h2, h3 {
-        color: #${config.lib.stylix.colors.base06};
-      }
-
-      /* Muted text and borders */
-      .text-theme-500,
-      .text-theme-600 {
-        color: #${config.lib.stylix.colors.base04} !important;
-      }
-    '';
-  };
 }
