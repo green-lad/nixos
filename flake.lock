@@ -853,10 +853,10 @@
     "sops_secrets": {
       "flake": false,
       "locked": {
-        "lastModified": 1795797447,
-        "narHash": "sha256-PLUZsSug0MOjaX5Zk7ukw6Y7KfXdA2nhhkF2/ZhOqzY=",
+        "lastModified": 1796592863,
+        "narHash": "sha256-tiFMti9emPRfcRmqyEnHrhE9xUo+OlyZAeNGhJL5UCg=",
         "ref": "refs/heads/master",
-        "rev": "57368dac85b233ff484b7e41a8030d412d74bc81",
+        "rev": "b94cd8058beec3582cfa5875055d7fc22cb238aa",
         "shallow": true,
         "type": "git",
         "url": "ssh://git@github.com/green-lad/sops_secrets"

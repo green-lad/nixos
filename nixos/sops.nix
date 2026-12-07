@@ -19,6 +19,7 @@ in
     secrets = {
       network_keys = { };
       "keys/${hostname}/public" = { };
+      "keys/${hostname}/private" = { };
     };
   };
 }
